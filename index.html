@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f6f7fb" />
+<title>Daily Planner</title>
+<style>
+
+  :root{
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --text: #101217;
+    --muted: #5b6270;
+    --line: rgba(16,18,23,.10);
+    --accent: #6d28d9;
+    --accent2: #06b6d4;
+    --danger: #e11d48;
+    --shadow: 0 12px 26px rgba(16,18,23,.10);
+    --radius: 18px;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    background:
+      radial-gradient(900px 600px at 15% -10%, rgba(109,40,217,.16), transparent 60%),
+      radial-gradient(800px 520px at 110% 5%, rgba(6,182,212,.14), transparent 55%),
+      radial-gradient(700px 520px at 30% 120%, rgba(249,115,22,.14), transparent 55%),
+      var(--bg);
+    color:var(--text);
+  }
+  .app{ max-width:900px; margin:0 auto; min-height:100dvh; padding:14px 14px 24px; }
+  .topbar{
+    position:sticky; top:0; padding:10px 2px 12px;
+    background: linear-gradient(to bottom, rgba(246,247,251,.96), rgba(246,247,251,.75), rgba(246,247,251,0));
+    backdrop-filter: blur(10px); z-index:5;
+  }
+  .row{ display:flex; align-items:center; gap:10px; }
+  .title{ font-size:18px; font-weight:900; letter-spacing:.2px; margin:0; }
+  .subtitle{ margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .spacer{ flex:1; }
+  .btn{
+    border:1px solid var(--line);
+    background: rgba(255,255,255,.80);
+    color:var(--text);
+    padding:10px 12px;
+    border-radius:14px;
+    font-weight:850;
+    font-size:14px;
+    cursor:pointer;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow:0 6px 14px rgba(16,18,23,.06);
+    white-space:nowrap;
+  }
+  .btn:active{ transform: translateY(1px); }
+  .btn.primary{
+    border-color: rgba(109,40,217,.25);
+    background: linear-gradient(180deg, rgba(109,40,217,.14), rgba(109,40,217,.08));
+  }
+  .btn.danger{
+    border-color: rgba(225,29,72,.25);
+    background: linear-gradient(180deg, rgba(225,29,72,.14), rgba(225,29,72,.08));
+  }
+  .grid{ display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:520px){ .grid{ grid-template-columns:1fr 1fr; } }
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.78));
+    border:1px solid rgba(16,18,23,.08);
+    border-radius: var(--radius);
+    padding:14px;
+    box-shadow: var(--shadow);
+  }
+  .card h3{ margin:0 0 6px; font-size:16px; }
+  .card p{ margin:0; color:var(--muted); font-size:13px; line-height:1.35; }
+  .seg{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .seg .chip{
+    padding:9px 12px; border-radius:999px;
+    border:1px solid rgba(16,18,23,.10);
+    background: rgba(255,255,255,.85);
+    color:var(--muted);
+    font-weight:900; font-size:13px;
+    cursor:pointer; user-select:none;
+    box-shadow:0 6px 14px rgba(16,18,23,.06);
+  }
+  .seg .chip.active{
+    color:var(--text);
+    border-color: rgba(109,40,217,.22);
+    background: linear-gradient(180deg, rgba(109,40,217,.16), rgba(6,182,212,.10));
+  }
+  .list{ margin-top:12px; display:flex; flex-direction:column; gap:10px; }
+  .item{
+    display:grid;
+    grid-template-columns: 30px 1fr 34px;
+    gap:10px;
+    align-items:center;
+    padding:12px;
+    border:1px solid rgba(16,18,23,.10);
+    background: rgba(255,255,255,.88);
+    border-radius:16px;
+    box-shadow:0 10px 18px rgba(16,18,23,.06);
+  }
+  .item.done{ opacity:.72; }
+  .item.header{
+    grid-template-columns: 1fr 34px;
+    background: linear-gradient(180deg, rgba(109,40,217,.10), rgba(6,182,212,.08));
+    border-color: rgba(109,40,217,.18);
+  }
+  input[type="checkbox"]{ width:22px; height:22px; accent-color: var(--accent); }
+  .textinput{
+    width:100%;
+    border:none; outline:none;
+    background:transparent;
+    color:var(--text);
+    font-size:15px;
+    padding:0;
+  }
+  .textinput.done{ text-decoration: line-through; color: rgba(16,18,23,.55); }
+  .textinput.headerText{ font-weight:950; font-size:17px; letter-spacing:.2px; }
+  .iconbtn{
+    width:34px; height:34px;
+    border-radius:12px;
+    border:1px solid rgba(16,18,23,.10);
+    background: rgba(255,255,255,.85);
+    color:var(--text);
+    cursor:pointer;
+    box-shadow:0 6px 14px rgba(16,18,23,.06);
+  }
+  .iconbtn.danger{
+    border-color: rgba(225,29,72,.18);
+    background: linear-gradient(180deg, rgba(225,29,72,.16), rgba(225,29,72,.08));
+  }
+  .twoCols{ display:grid; grid-template-columns:1fr; gap:10px; }
+  @media (min-width:520px){ .twoCols{ grid-template-columns:1fr 1fr; } }
+  .smallinput{
+    width:100%;
+    border:1px solid rgba(16,18,23,.10);
+    background: rgba(255,255,255,.88);
+    color:var(--text);
+    border-radius:14px;
+    padding:10px 12px;
+    outline:none;
+    font-size:14px;
+    box-shadow:0 8px 16px rgba(16,18,23,.06);
+  }
+  .section{ margin-top:12px; }
+  .sectionHeader{ display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
+  .caret{
+    width:10px; height:10px;
+    border-right:2px solid rgba(16,18,23,.55);
+    border-bottom:2px solid rgba(16,18,23,.55);
+    transform: rotate(-45deg);
+    transition: transform .15s ease;
+    margin-left:2px;
+  }
+  .section.open .caret{ transform: rotate(45deg); }
+  .footerNote{ margin-top:18px; color: rgba(16,18,23,.45); font-size:12px; line-height:1.35; }
+
+</style>
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="row">
+      <button id="backBtn" class="btn" style="display:none;">←</button>
+      <div>
+        <div id="pageTitle" class="title">Daily Planner</div>
+        <div id="pageSubtitle" class="subtitle">Mobile-first checklist + schedule</div>
+      </div>
+      <div class="spacer"></div>
+      <button id="saveBtn" class="btn primary">💾 Save</button>
+      <button id="settingsBtn" class="btn">⚙️</button>
+    </div>
+  </div>
+
+  <div id="root"></div>
+  <div class="footerNote" id="footerNote"></div>
+</div>
+
+<script>
+const DEFAULT_DATA = {"version": 5, "weeklyCleaning": {"days": [{"id": "Monday", "label": "Monday", "tasks": [{"text": "Wash dishes by hand", "done": false}, {"text": "Dry & put dishes away", "done": false}, {"text": "Reset Cat Litter", "done": false}, {"text": "Check Ring camera battery levels", "done": false}, {"text": "Car Guardian In Car", "done": false}, {"text": "Put tablets back on chargers (before bed)", "done": false}, {"text": "Laundry check (start / move / fold)", "done": false}, {"text": "Mails/Emails", "done": false}, {"text": "Update Budget Log and Budget Workbook", "done": false}, {"text": "Trash out if full", "done": false}, {"text": "Bedroom", "done": false, "header": true}, {"text": "Make bed / straighten blankets", "done": false}, {"text": "Remove Dirty Cloths in Bedroom To Laundry", "done": false}, {"text": "Put Items Back", "done": false}, {"text": "Vacuum", "done": false}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": false}, {"text": "DRY CYCLE 2", "done": false}, {"text": "DRY CYCLE 3", "done": false}, {"text": "SORT", "done": false}]}, {"id": "Tuesday", "label": "Tuesday", "tasks": [{"text": "Wash dishes by hand", "done": false}, {"text": "Dry & put dishes away", "done": false}, {"text": "Reset Cat Litter", "done": false}, {"text": "Check Ring camera battery levels", "done": false}, {"text": "Car Guardian In Car", "done": false}, {"text": "Put tablets back on chargers (before bed)", "done": false}, {"text": "Laundry check (start / move / fold)", "done": false}, {"text": "Mails/Emails", "done": false}, {"text": "Update Budget Log and Budget Workbook", "done": false}, {"text": "Trash out if full", "done": false}, {"text": "Bathroom", "done": false, "header": true}, {"text": "Tidy Up", "done": false}, {"text": "Clean Sink and Counter", "done": false}, {"text": "Wipe Down Mirror", "done": false}, {"text": "Clean Toiet", "done": false}, {"text": "Rinse Shower/Tub", "done": false}, {"text": "Fix Shower Curtains", "done": false}, {"text": "Mop The Floor", "done": false}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": false}, {"text": "DRY CYCLE 2", "done": false}, {"text": "DRY CYCLE 3", "done": false}, {"text": "SORT", "done": false}]}, {"id": "Wednesday", "label": "Wednesday", "tasks": [{"text": "Wash dishes by hand", "done": false}, {"text": "Dry & put dishes away", "done": false}, {"text": "Reset Cat Litter", "done": false}, {"text": "Check Ring camera battery levels", "done": false}, {"text": "Car Guardian In Car", "done": false}, {"text": "Put tablets back on chargers (before bed)", "done": false}, {"text": "Laundry check (start / move / fold)", "done": false}, {"text": "Mails/Emails", "done": false}, {"text": "Update Budget Log and Budget Workbook", "done": false}, {"text": "Trash out if full", "done": false}, {"text": "Kitchen", "done": false, "header": true}, {"text": "Wash dishes by hand", "done": false}, {"text": "Wipe counters & stove", "done": false}, {"text": "Mop kitchen floor", "done": false}, {"text": "Break down cardboard", "done": false}, {"text": "Move trash & recycling to bins", "done": false}, {"text": "Clean Microwave", "done": false}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": false}, {"text": "DRY CYCLE 2", "done": false}, {"text": "DRY CYCLE 3", "done": false}, {"text": "SORT", "done": false}]}, {"id": "Thursday", "label": "Thursday", "tasks": [{"text": "Wash dishes by hand", "done": true}, {"text": "Dry & put dishes away", "done": true}, {"text": "Reset Cat Litter", "done": true}, {"text": "Check Ring camera battery levels", "done": true}, {"text": "Car Guardian In Car", "done": true}, {"text": "Put tablets back on chargers (before bed)", "done": true}, {"text": "Laundry check (start / move / fold)", "done": true}, {"text": "Mails/Emails", "done": true}, {"text": "Update Budget Log and Budget Workbook", "done": true}, {"text": "Trash out if full", "done": true}, {"text": "Office Room", "done": false, "header": true}, {"text": "Clear desk", "done": true}, {"text": "Toss papers", "done": true}, {"text": "Vacuum under desk", "done": true}, {"text": "Move trash & recycling to bins", "done": true}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": true}, {"text": "DRY CYCLE 2", "done": true}, {"text": "DRY CYCLE 3", "done": true}, {"text": "SORT", "done": true}]}, {"id": "Friday", "label": "Friday", "tasks": [{"text": "Wash dishes by hand", "done": true}, {"text": "Dry & put dishes away", "done": true}, {"text": "Reset Cat Litter", "done": true}, {"text": "Check Ring camera battery levels", "done": true}, {"text": "Car Guardian In Car", "done": true}, {"text": "Put tablets back on chargers (before bed)", "done": true}, {"text": "Laundry check (start / move / fold)", "done": true}, {"text": "Mails/Emails", "done": true}, {"text": "Update Budget Log and Budget Workbook", "done": true}, {"text": "Trash out if full", "done": true}, {"text": "Laundry Room", "done": false, "header": true}, {"text": "Finish laundry", "done": true}, {"text": "Fold & put away one load", "done": true}, {"text": "Clean lint trap", "done": true}, {"text": "Sweep or mop floor", "done": true}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": true}, {"text": "DRY CYCLE 2", "done": true}, {"text": "DRY CYCLE 3", "done": true}, {"text": "SORT", "done": true}]}, {"id": "Saturday", "label": "Saturday", "tasks": [{"text": "Wash dishes by hand", "done": true}, {"text": "Dry & put dishes away", "done": true}, {"text": "Reset Cat Litter", "done": true}, {"text": "Check Ring camera battery levels", "done": true}, {"text": "Car Guardian In Car", "done": true}, {"text": "Put tablets back on chargers (before bed)", "done": true}, {"text": "Laundry check (start / move / fold)", "done": true}, {"text": "Mails/Emails", "done": true}, {"text": "Update Budget Log and Budget Workbook", "done": true}, {"text": "Trash out if full", "done": true}, {"text": "Altar Room", "done": false, "header": true}, {"text": "Put items back", "done": true}, {"text": "Vacuum carpet / rug", "done": true}, {"text": "Wipe surfaces", "done": true}, {"text": "Tidy Altar", "done": true}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": false}, {"text": "DRY CYCLE 2", "done": false}, {"text": "DRY CYCLE 3", "done": false}, {"text": "SORT", "done": false}]}, {"id": "Sunday", "label": "Sunday", "tasks": [{"text": "Wash dishes by hand", "done": false}, {"text": "Dry & put dishes away", "done": false}, {"text": "Reset Cat Litter", "done": false}, {"text": "Check Ring camera battery levels", "done": false}, {"text": "Car Guardian In Car", "done": false}, {"text": "Put tablets back on chargers (before bed)", "done": false}, {"text": "Laundry check (start / move / fold)", "done": false}, {"text": "Mails/Emails", "done": false}, {"text": "Update Budget Log and Budget Workbook", "done": false}, {"text": "Trash out if full", "done": false}, {"text": "Rest / Light Reset", "done": false, "header": true}, {"text": "Dishes only", "done": false}, {"text": "Prep clothes for Monday", "done": false}, {"text": "Washing Machine Cycle", "done": false}, {"text": "WASH", "done": false, "header": true}, {"text": "DRY CYCLE 1", "done": false}, {"text": "DRY CYCLE 2", "done": false}, {"text": "DRY CYCLE 3", "done": false}, {"text": "SORT", "done": false}]}]}, "cultivation": {"groups": [{"id": "daily_mon_sun", "label": "Daily (Mon–Sun)", "tasks": [{"text": "Jing Morning", "done": false}, {"text": "Jing Mid Day", "done": false}, {"text": "Jing After Work", "done": false}, {"text": "Heart Spells", "done": false}, {"text": "Kading", "done": false}, {"text": "Divine Protection Spell", "done": false}, {"text": "Clash Of Clans", "done": false}, {"text": "Daily Diary Entry", "done": false}, {"text": "COC ATTACKS", "done": false}, {"text": "Tin Lei", "done": false}, {"text": "Tin Lei2", "done": false}, {"text": "Tin Lei 3", "done": false}, {"text": "Hot Wings R U", "done": false}]}, {"id": "friday", "label": "Friday", "tasks": [{"text": "COC RAID", "done": false}, {"text": "Friday 3m Upload", "done": false}, {"text": "War Prep", "done": false}]}, {"id": "saturday", "label": "Saturday", "tasks": [{"text": "COC WAR", "done": true}, {"text": "ACM", "done": true}, {"text": "COC WAR  ATTACKS", "done": false}, {"text": "Tin Lei", "done": true}, {"text": "Tin Lei2", "done": true}, {"text": "Tin Lei 3", "done": true}, {"text": "Hot Wings R U", "done": true}]}, {"id": "sunday", "label": "Sunday", "tasks": [{"text": "Blog Post", "done": false}, {"text": "Learn DD DIV", "done": false}]}, {"id": "msc", "label": "MSC", "tasks": [{"text": "Delete Face Book Rodriguiz or some shit", "done": true}, {"text": "Do My tax", "done": false}, {"text": "Get Car Serviced", "done": false}, {"text": "Tire Fixed", "done": false}, {"text": "Schedule Appointment for Spire", "done": true}, {"text": "Doctor Apointment for Dick", "done": false}, {"text": "Find steam deck cable", "done": false}, {"text": "find zello talkie", "done": false}, {"text": "Find way to 1k per week", "done": false}, {"text": "Make new Trade", "done": false}]}]}, "leisure": {"days": [{"id": "Monday", "label": "Monday", "tasks": [{"text": "DBZ", "done": false}]}, {"id": "Tuesday", "label": "Tuesday", "tasks": [{"text": "Resident Evil 4", "done": false}]}, {"id": "Wednesday", "label": "Wednesday", "tasks": [{"text": "Legend of Zhang Hai", "done": false}]}, {"id": "Thursday", "label": "Thursday", "tasks": [{"text": "Where Winds Meet", "done": false}]}, {"id": "Friday", "label": "Friday", "tasks": [{"text": "DBZ", "done": true}]}, {"id": "Saturday", "label": "Saturday", "tasks": [{"text": "Legend of Zhang Hai", "done": true}]}, {"id": "Sunday", "label": "Sunday", "tasks": [{"text": "Free pick / catch-up", "done": false}]}]}, "monthly": {"sections": [{"title": "MONTHLY CLEANING (1st of each month)", "tasks": [{"text": "Carpet clean with carpet cleaner", "done": false}, {"text": "Clean baseboards", "done": false}, {"text": "Clean fridge (inside)", "done": false}, {"text": "Wipe cabinets", "done": false}, {"text": "Clean bathroom vents", "done": false}, {"text": "Check Ring batteries (deep check)", "done": false}, {"text": "Wash trash cans", "done": false}, {"text": "Reset Incence Pot", "done": false}]}, {"title": "MONTHLY CLEANING (15st of each month)", "tasks": [{"text": "Work Room Closet Declutter", "done": false}, {"text": "Bedroom Closet Declutter", "done": false}, {"text": "HallWay Closet Declutter", "done": false}]}]}, "schedule": {"items": [{"time": "6:00–7:00", "activity": "Prep for work", "done": false}, {"time": "Midday", "activity": "Jing myself", "done": false}, {"time": "3:30–4:30", "activity": "NET B", "done": false}, {"time": "4:30–5:00", "activity": "3m", "done": false}, {"time": "5:00–6:00", "activity": "Kadding", "done": false}, {"time": "6:00–6:30", "activity": "Cleaning + House Ops", "done": false}, {"time": "6:30–7:30", "activity": "Free/KJ VID GAME", "done": false}, {"time": "7:30–8:00", "activity": "Net B", "done": false}, {"time": "8:00–8:15", "activity": "Heart Spell", "done": false}, {"time": "8:15–8:30", "activity": "Clash of Clans attacks", "done": false}, {"time": "8:30–8:45", "activity": "Daily diary entry", "done": false}, {"time": "8:45–9:00", "activity": "Shower", "done": false}, {"time": "9:00–10:00", "activity": "Free/Work Day Prep-KJ", "done": false}]}, "ui": {}};
+const STORAGE_KEY = "dailyPlannerState_v5";
+
+// --- Robust local saving (auto + resilient) ---
+// 1) Save on every change (debounced)
+// 2) Persist to BOTH localStorage and IndexedDB (whichever works)
+// 3) Flush on pagehide/visibilitychange so closing the tab doesn't lose edits
+
+function deepClone(x) {
+  return JSON.parse(JSON.stringify(x));
+}
+
+// IndexedDB tiny KV store
+const DP_DB = { name: "daily_planner_db", store: "kv" };
+
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("IndexedDB not supported"));
+    const req = indexedDB.open(DP_DB.name, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DP_DB.store)) db.createObjectStore(DP_DB.store);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IndexedDB open error"));
+  });
+}
+async function idbGet(key) {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DP_DB.store, "readonly");
+    const st = tx.objectStore(DP_DB.store);
+    const r = st.get(key);
+    r.onsuccess = () => resolve(r.result || null);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbSet(key, val) {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DP_DB.store, "readwrite");
+    const st = tx.objectStore(DP_DB.store);
+    const r = st.put(val, key);
+    r.onsuccess = () => resolve(true);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function lsGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+}
+
+async function loadState() {
+  // Try localStorage first
+  try {
+    const raw = lsGet(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.version === DEFAULT_DATA.version) return parsed;
+    }
+  } catch (e) {}
+
+  // Then try IndexedDB
+  try {
+    const raw2 = await idbGet(STORAGE_KEY);
+    if (raw2) {
+      const parsed2 = JSON.parse(raw2);
+      if (parsed2 && parsed2.version === DEFAULT_DATA.version) return parsed2;
+    }
+  } catch (e) {}
+
+  return deepClone(DEFAULT_DATA);
+}
+
+let _saveTimer = null;
+let _pendingSave = false;
+
+function saveStateNow() {
+  const payload = JSON.stringify(state);
+
+  // localStorage best-effort
+  const lsOk = lsSet(STORAGE_KEY, payload);
+
+  // IndexedDB best-effort (async, don’t block UI)
+  if (window.indexedDB) {
+    idbSet(STORAGE_KEY, payload).catch(() => {});
+  }
+
+  // If BOTH are blocked, show a visible hint
+  if (!lsOk && !window.indexedDB) {
+    const f = document.getElementById("footerNote");
+    if (f) f.textContent = "⚠️ This viewer blocks local saving. Open in a full browser for saving to work.";
+  }
+}
+
+function saveState() {
+  _pendingSave = true;
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => {
+    if (!_pendingSave) return;
+    _pendingSave = false;
+    saveStateNow();
+  }, 120);
+}
+
+// Flush on close/background
+window.addEventListener("pagehide", () => {
+  try { saveStateNow(); } catch(e) {}
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    try { saveStateNow(); } catch(e) {}
+  }
+});
+function el(tag, attrs={}, children=[]) {
+  const node = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k === "style") node.setAttribute("style", v);
+    else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+    else if (k === "value") node.value = v;
+    else node.setAttribute(k, v);
+  }
+  for (const ch of children) {
+    if (ch === null || ch === undefined) continue;
+    node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+  }
+  return node;
+}
+function setTopBar({title, subtitle, canBack}) {
+  document.getElementById("pageTitle").textContent = title;
+  document.getElementById("pageSubtitle").textContent = subtitle || "";
+  document.getElementById("backBtn").style.display = canBack ? "inline-flex" : "none";
+}
+function routeTo(name) {
+  history.pushState({name}, "", "#" + name);
+  render();
+}
+window.addEventListener("popstate", () => render());
+document.getElementById("backBtn").addEventListener("click", () => history.back());
+document.getElementById("settingsBtn").addEventListener("click", () => routeTo("settings"));
+document.getElementById("saveBtn").addEventListener("click", () => { try { saveStateNow(); alert("Saved."); } catch(e) { alert("Could not save here."); } });
+
+let state = deepClone(DEFAULT_DATA);
+
+function menuCard(title, desc, onClick) {
+  return el("div", {class:"card", onclick:onClick}, [
+    el("h3", {text: title}),
+    el("p", {text: desc})
+  ]);
+}
+function segmented(options, activeId, onPick) {
+  const seg = el("div", {class:"seg"});
+  options.forEach(opt => {
+    const chip = el("div", {class:"chip" + (opt.id === activeId ? " active" : ""), text: opt.label});
+    chip.addEventListener("click", () => onPick(opt.id));
+    seg.appendChild(chip);
+  });
+  return seg;
+}
+
+// Add-bar supports adding normal tasks or header/categories
+function addItemBar({placeholder="New item...", onAddTask, onAddHeader}) {
+  const wrap = el("div", {class:"row"});
+  const inp = el("input", {class:"smallinput", placeholder});
+
+  const addHeaderBtn = el("button", {class:"btn"}, ["Add category"]);
+  addHeaderBtn.addEventListener("click", () => {
+    const v = inp.value.trim();
+    if (!v) return;
+    onAddHeader && onAddHeader(v);
+    inp.value = "";
+    inp.focus();
+  });
+
+  const addTaskBtn = el("button", {class:"btn primary"}, ["Add task"]);
+  addTaskBtn.addEventListener("click", () => {
+    const v = inp.value.trim();
+    if (!v) return;
+    onAddTask && onAddTask(v);
+    inp.value = "";
+    inp.focus();
+  });
+
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") addTaskBtn.click();
+  });
+
+  wrap.appendChild(inp);
+  wrap.appendChild(addHeaderBtn);
+  wrap.appendChild(addTaskBtn);
+  return wrap;
+}
+
+function buildChecklist(items) {
+  const list = el("div", {class:"list"});
+  items.forEach((it, idx) => {
+    const isHeader = !!it.header;
+
+    if (isHeader) {
+      const row = el("div", {class:"item header"});
+      const input = el("input", {class:"textinput headerText", value: it.text});
+      input.addEventListener("input", () => {
+        it.text = input.value;
+        saveState();
+      });
+      input.addEventListener("blur", () => {
+        it.text = input.value.trim();
+        input.value = it.text;
+        saveState();
+      });
+      const del = el("button", {class:"iconbtn danger", title:"Delete category"}, ["🗑️"]);
+      del.addEventListener("click", () => {
+        if (!confirm("Delete this category/header?")) return;
+        items.splice(idx, 1);
+        saveState();
+        render();
+      });
+      row.appendChild(input);
+      row.appendChild(del);
+      list.appendChild(row);
+      return;
+    }
+
+    const row = el("div", {class:"item" + (it.done ? " done" : "")});
+    const cb = el("input", {type:"checkbox"});
+    cb.checked = !!it.done;
+    cb.addEventListener("change", () => {
+      it.done = cb.checked;
+      saveState();
+      row.className = "item" + (it.done ? " done" : "");
+      input.className = "textinput" + (it.done ? " done" : "");
+    });
+    const input = el("input", {class:"textinput" + (it.done ? " done" : ""), value: it.text});
+    input.addEventListener("input", () => {
+      it.text = input.value;
+      saveState();
+    });
+    input.addEventListener("blur", () => {
+      it.text = input.value.trim();
+      input.value = it.text;
+      saveState();
+    });
+    const del = el("button", {class:"iconbtn danger", title:"Delete"}, ["🗑️"]);
+    del.addEventListener("click", () => {
+      if (!confirm("Delete this item?")) return;
+      items.splice(idx, 1);
+      saveState();
+      render();
+    });
+    row.appendChild(cb);
+    row.appendChild(input);
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+  return list;
+}
+
+function sectionBlock(title, innerNode, open=true) {
+  const sec = el("div", {class:"section" + (open ? " open" : "")});
+  const head = el("div", {class:"sectionHeader"}, [
+    el("div", {class:"caret"}),
+    el("div", {style:"font-weight:900;", text: title})
+  ]);
+  const body = el("div", {style: open ? "margin-top:10px;" : "display:none;margin-top:10px;" });
+  body.appendChild(innerNode);
+  head.addEventListener("click", () => {
+    const isOpen = sec.classList.contains("open");
+    sec.classList.toggle("open");
+    body.style.display = isOpen ? "none" : "block";
+  });
+  sec.appendChild(head);
+  sec.appendChild(body);
+  return sec;
+}
+
+function pageMenu() {
+  setTopBar({title:"Daily Planner", subtitle:"Tap a section", canBack:false});
+  return el("div", {class:"grid"}, [
+    menuCard("Weekdays", "Weekly cleaning checklist. Toggle Monday–Sunday.", () => routeTo("weekdays")),
+    menuCard("Cultivate", "Daily + weekend cultivation + MSC to-do.", () => routeTo("cultivate")),
+    menuCard("Leisure", "Anime / gaming plan by day.", () => routeTo("leisure")),
+    menuCard("Monthly", "Monthly cleaning checklists.", () => routeTo("monthly")),
+    menuCard("Schedule", "Daily time schedule. Edit + add new rows.", () => routeTo("schedule")),
+  ]);
+}
+
+function pageWeekdays() {
+  setTopBar({title:"Weekdays", subtitle:"Weekly Cleaning Planner", canBack:true});
+  const days = state.weeklyCleaning.days;
+  const active = (state.ui && state.ui.weekdayActive) || "Monday";
+  const container = el("div");
+  container.appendChild(segmented(days.map(d => ({id:d.id, label:d.label})), active, (id) => {
+    state.ui = state.ui || {};
+    state.ui.weekdayActive = id;
+    saveState();
+    render();
+  }));
+  const day = days.find(d => d.id === active) || days[0];
+  container.appendChild(el("div", {class:"card", style:"margin-top:12px;"}, [
+    el("h3", {text: day.label}),
+    el("p", {text: "Tasks + categories. Categories are headers (not checkable)."})
+  ]));
+  container.appendChild(buildChecklist(day.tasks));
+  container.appendChild(el("div", {style:"margin-top:10px;"}));
+  container.appendChild(addItemBar({
+    placeholder: "Type name then choose Add category or Add task…",
+    onAddTask: (text) => {
+      day.tasks.push({text, done:false});
+      saveState(); render();
+    },
+    onAddHeader: (text) => {
+      day.tasks.push({text, header:true, done:false});
+      saveState(); render();
+    }
+  }));
+  return container;
+}
+
+function pageLeisure() {
+  setTopBar({title:"Leisure", subtitle:"By day", canBack:true});
+  const days = state.leisure.days;
+  const active = (state.ui && state.ui.leisureActive) || days[0].id;
+  const container = el("div");
+  container.appendChild(segmented(days.map(d => ({id:d.id, label:d.label})), active, (id) => {
+    state.ui = state.ui || {};
+    state.ui.leisureActive = id;
+    saveState(); render();
+  }));
+  const day = days.find(d => d.id === active) || days[0];
+  container.appendChild(el("div", {class:"card", style:"margin-top:12px;"}, [
+    el("h3", {text: day.label}),
+    el("p", {text: "Add categories if you want sections (ex: Anime, Games)."})
+  ]));
+  container.appendChild(buildChecklist(day.tasks));
+  container.appendChild(el("div", {style:"margin-top:10px;"}));
+  container.appendChild(addItemBar({
+    placeholder: "Type then Add category or Add task…",
+    onAddTask: (text) => {
+      day.tasks.push({text, done:false});
+      saveState(); render();
+    },
+    onAddHeader: (text) => {
+      day.tasks.push({text, header:true, done:false});
+      saveState(); render();
+    }
+  }));
+  return container;
+}
+
+function pageCultivate() {
+  setTopBar({title:"Cultivate", subtitle:"Daily + weekend + MSC", canBack:true});
+  const groups = state.cultivation.groups;
+  const active = (state.ui && state.ui.cultivateActive) || groups[0].id;
+  const container = el("div");
+  container.appendChild(segmented(groups.map(g => ({id:g.id, label:g.label})), active, (id) => {
+    state.ui = state.ui || {};
+    state.ui.cultivateActive = id;
+    saveState(); render();
+  }));
+  const g = groups.find(x => x.id === active) || groups[0];
+  container.appendChild(el("div", {class:"card", style:"margin-top:12px;"}, [
+    el("h3", {text: g.label}),
+    el("p", {text: "You can add categories/headers here too."})
+  ]));
+  container.appendChild(buildChecklist(g.tasks));
+  container.appendChild(el("div", {style:"margin-top:10px;"}));
+  container.appendChild(addItemBar({
+    placeholder: "Type then Add category or Add task…",
+    onAddTask: (text) => {
+      g.tasks.push({text, done:false});
+      saveState(); render();
+    },
+    onAddHeader: (text) => {
+      g.tasks.push({text, header:true, done:false});
+      saveState(); render();
+    }
+  }));
+  return container;
+}
+
+function pageMonthly() {
+  setTopBar({title:"Monthly", subtitle:"Cleaning", canBack:true});
+  const container = el("div");
+  const secs = state.monthly.sections;
+  container.appendChild(el("div", {class:"card"}, [
+    el("h3", {text:"Monthly checklists"}),
+    el("p", {text:"Tap a section to expand. Add categories to group tasks."})
+  ]));
+  secs.forEach((s, idx) => {
+    const inner = el("div");
+    inner.appendChild(buildChecklist(s.tasks));
+    inner.appendChild(el("div", {style:"margin-top:10px;"}));
+    inner.appendChild(addItemBar({
+      placeholder: "Type then Add category or Add task…",
+      onAddTask: (text) => {
+        s.tasks.push({text, done:false});
+        saveState(); render();
+      },
+      onAddHeader: (text) => {
+        s.tasks.push({text, header:true, done:false});
+        saveState(); render();
+      }
+    }));
+    container.appendChild(sectionBlock(s.title, inner, idx===0));
+  });
+  return container;
+}
+
+function pageSchedule() {
+  setTopBar({title:"Schedule", subtitle:"Daily Time Schedule", canBack:true});
+  const container = el("div");
+  container.appendChild(el("div", {class:"card"}, [
+    el("h3", {text:"Schedule"}),
+    el("p", {text:"Edit time or activity. Add new rows. Checkbox can be used as 'done today'."})
+  ]));
+
+  const list = el("div", {class:"list"});
+  state.schedule.items.forEach((it, idx) => {
+    const row = el("div", {class:"item" + (it.done ? " done" : ""), style:"grid-template-columns:30px 1fr 1fr 34px;"});
+
+    const cb = el("input", {type:"checkbox"});
+    cb.checked = !!it.done;
+    cb.addEventListener("change", () => {
+      it.done = cb.checked;
+      saveState(); render();
+    });
+
+    const time = el("input", {class:"textinput" + (it.done ? " done" : ""), value: it.time});
+    time.addEventListener("input", () => { it.time = time.value; saveState(); });
+    time.addEventListener("blur", () => { it.time = time.value.trim(); time.value = it.time; saveState(); });
+
+    const act = el("input", {class:"textinput" + (it.done ? " done" : ""), value: it.activity});
+    act.addEventListener("input", () => { it.activity = act.value; saveState(); });
+    act.addEventListener("blur", () => { it.activity = act.value.trim(); act.value = it.activity; saveState(); });
+
+    const del = el("button", {class:"iconbtn danger"}, ["🗑️"]);
+    del.addEventListener("click", () => {
+      if (!confirm("Delete this row?")) return;
+      state.schedule.items.splice(idx, 1);
+      saveState(); render();
+    });
+
+    row.appendChild(cb); row.appendChild(time); row.appendChild(act); row.appendChild(del);
+    list.appendChild(row);
+  });
+  container.appendChild(list);
+
+  const addWrap = el("div", {class:"card", style:"margin-top:12px;"}, [
+    el("h3", {text:"Add new schedule row"}),
+    el("div", {class:"twoCols", style:"margin-top:10px;"}, [
+      el("input", {id:"newTime", class:"smallinput", placeholder:"Time (e.g., 6:30–7:00)"}),
+      el("input", {id:"newAct", class:"smallinput", placeholder:"Activity"}),
+    ]),
+    el("div", {style:"margin-top:10px;"}, [
+      el("button", {class:"btn primary", onclick:() => {
+        const t = document.getElementById("newTime").value.trim();
+        const a = document.getElementById("newAct").value.trim();
+        if (!t || !a) return;
+        state.schedule.items.push({time:t, activity:a, done:false});
+        saveState(); render();
+      }}, ["Add row"])
+    ])
+  ]);
+  container.appendChild(addWrap);
+  return container;
+}
+
+function pageSettings() {
+  setTopBar({title:"Settings", subtitle:"Backup / reset", canBack:true});
+  const container = el("div");
+
+  const exportCard = el("div", {class:"card"}, [
+    el("h3", {text:"Backup (Export JSON)"}),
+    el("p", {text:"Saves your current planner data as a .json file."}),
+    el("div", {style:"margin-top:10px;"} ,[
+      el("button", {class:"btn primary", onclick:() => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "daily_planner_backup.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      }}, ["Export"])
+    ])
+  ]);
+
+  const resetCard = el("div", {class:"card", style:"margin-top:12px;"}, [
+    el("h3", {text:"Reset"}),
+    el("p", {text:"If something ever looks off, reset back to defaults."}),
+    el("button", {class:"btn danger", onclick:() => {
+      if (!confirm("Reset EVERYTHING back to defaults?")) return;
+      state = deepClone(DEFAULT_DATA);
+      saveState();
+      routeTo("menu");
+    }}, ["Reset to defaults"])
+  ]);
+
+  container.appendChild(exportCard);
+  container.appendChild(resetCard);
+  return container;
+}
+
+function render() {
+  const root = document.getElementById("root");
+  root.innerHTML = "";
+  const page = (location.hash || "#menu").replace("#", "") || "menu";
+
+  let node;
+  if (page === "menu") node = pageMenu();
+  else if (page === "weekdays") node = pageWeekdays();
+  else if (page === "cultivate") node = pageCultivate();
+  else if (page === "leisure") node = pageLeisure();
+  else if (page === "monthly") node = pageMonthly();
+  else if (page === "schedule") node = pageSchedule();
+  else if (page === "settings") node = pageSettings();
+  else node = pageMenu();
+
+  root.appendChild(node);
+  document.getElementById("footerNote").textContent =
+    "Saved automatically on this device • " + new Date().toLocaleString();
+}
+(async function init() {
+  try {
+    state = await loadState();
+  } catch (e) {
+    state = deepClone(DEFAULT_DATA);
+  }
+  render();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
